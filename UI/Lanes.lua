@@ -472,6 +472,8 @@ end
 
 function ns.OpenFrameSettings(frame, button)
 	if button ~= "RightButton" or not (ns.Options_OpenFrame and frame.settingsKind) then return false end
+	local cdm = _G.CooldownMaster
+	if not (cdm and cdm.db and cdm.db.profile.global.unlockFrames) then return false end
 	ns.Options_OpenFrame(frame.settingsKind, frame.settingsIndex)
 	return true
 end
