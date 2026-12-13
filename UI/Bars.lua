@@ -135,7 +135,7 @@ end
 
 local function LayoutBarInternals(item, cfg, bh)
 	local showIcon = cfg.showIcon ~= false
-	local iconW = showIcon and bh or 0
+	local iconW = showIcon and bh + (cfg.iconGap or 0) or 0
 
 	item.iconFrame:ClearAllPoints()
 	item.bar:ClearAllPoints()

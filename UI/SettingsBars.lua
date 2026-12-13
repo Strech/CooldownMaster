@@ -152,6 +152,10 @@ local function buildBar(self, content)
 	local side = self:CreateDropdown(content, L["Icon Position"], ICON_SIDES, get, set)
 	card:Add(side, { dependent = true })
 	deps[#deps + 1] = { side, function() return frame().showIcon ~= false end }
+	get, set = key("iconGap", 0)
+	local gap = slider(self, content, L["Icon Gap"], 0, 20, 1, get, set, L["Gap, in pixels, between the icon and its bar."])
+	card:Add(gap, { dependent = true })
+	deps[#deps + 1] = { gap, function() return frame().showIcon ~= false end }
 
 	card = push(self:CreateGroup(content, L["Highlight (Important spells)"]))
 	local styleGet, styleSet, colorGet, colorSet, styled = B.highlight("BORDER", { r = 1, g = 0.82, b = 0, a = 0.8 }, sync)
