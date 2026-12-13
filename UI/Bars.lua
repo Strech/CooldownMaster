@@ -215,7 +215,11 @@ local function LayoutBarInternals(item, cfg, bh)
 
 	item.name:ClearAllPoints()
 	item.name:SetPoint("LEFT", item.bar, "LEFT", 3, 0)
-	item.name:SetPoint("RIGHT", item.bar, "RIGHT", -3, 0)
+	if cfg.showTime ~= false then
+		item.name:SetPoint("RIGHT", item.cd, "LEFT", -2, 0)
+	else
+		item.name:SetPoint("RIGHT", item.bar, "RIGHT", -3, 0)
+	end
 
 	item.cd:ClearAllPoints()
 	item.cd:SetPoint("TOPRIGHT", item.bar, "TOPRIGHT", 0, 0)
