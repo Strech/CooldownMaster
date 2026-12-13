@@ -293,6 +293,7 @@ local function ClearBarHighlight(item)
 	if item.hlFlash then item.hlFlash:Stop() end
 	if item.hlBorder then item.hlBorder:SetAlpha(1); item.hlBorder:Hide() end
 	if item.hlFill then item.hlFill:Hide() end
+	ns.SetProcGlow(item, item.iconFrame, false)
 	item._hlStyle = nil
 end
 
@@ -315,6 +316,12 @@ local function ApplyBarHighlight(item, cfg, important)
 	end
 	item._hlStyle, item._hlR, item._hlG, item._hlB, item._hlA = style, c.r, c.g, c.b, c.a
 	if item.hlFlash then item.hlFlash:Stop() end
+	ns.SetProcGlow(item, item.iconFrame, style == "PROC")
+	if style == "PROC" then
+		item.hlBorder:Hide()
+		if item.hlFill then item.hlFill:Hide() end
+		return
+	end
 	item.hlBorder:SetAlpha(1)
 	pcall(item.hlBorder.SetBackdropBorderColor, item.hlBorder, c.r or 1, c.g or 1, c.b or 1, c.a or 0.8)
 	item.hlBorder:Show()

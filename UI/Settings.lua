@@ -215,7 +215,8 @@ function Settings.Binder(get, apply)
 		end
 		local function on()
 			local h = get().highlight
-			return ((type(h) == "table" and h.style) or fallback) ~= "NONE"
+			local s = (type(h) == "table" and h.style) or fallback
+			return s ~= "NONE" and s ~= "PROC"
 		end
 		return styleGet, styleSet, colorGet, colorSet, on
 	end
@@ -253,6 +254,7 @@ Settings.HIGHLIGHTS = {
 	{ value = "NONE",   label = L["None"] },
 	{ value = "BORDER", label = L["Border"] },
 	{ value = "FLASH",  label = L["Flash"] },
+	{ value = "PROC",   label = L["Proc Glow"] },
 }
 
 Settings.LABEL_ANCHORS = {

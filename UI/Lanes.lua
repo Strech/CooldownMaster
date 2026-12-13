@@ -1099,6 +1099,7 @@ local function ClearLaneIcon(btn)
 	if btn.hlFlash then btn.hlFlash:Stop() end
 	if btn.hl then btn.hl:Hide() end
 	if btn.hlFill then btn.hlFill:Hide() end
+	ns.SetProcGlow(btn, btn, false)
 	btn._hlStyle = nil
 	if btn.cd then btn.cd:Clear() end
 	btn:Hide()
@@ -1119,6 +1120,7 @@ local function ApplyLaneHighlight(btn, cfg, important)
 			if btn.hlFlash then btn.hlFlash:Stop() end
 			btn.hl:Hide()
 			if btn.hlFill then btn.hlFill:Hide() end
+			ns.SetProcGlow(btn, btn, false)
 		end
 		return
 	end
@@ -1129,6 +1131,12 @@ local function ApplyLaneHighlight(btn, cfg, important)
 	end
 	btn._hlStyle, btn._hlR, btn._hlG, btn._hlB, btn._hlA = style, c.r, c.g, c.b, c.a
 	if btn.hlFlash then btn.hlFlash:Stop() end
+	ns.SetProcGlow(btn, btn, style == "PROC")
+	if style == "PROC" then
+		btn.hl:Hide()
+		if btn.hlFill then btn.hlFill:Hide() end
+		return
+	end
 	btn.hl:SetVertexColor(c.r or 1, c.g or 1, c.b or 1)
 	btn.hl:SetAlpha(c.a or 0.6)
 	btn.hl:Show()
@@ -1138,6 +1146,38 @@ local function ApplyLaneHighlight(btn, cfg, important)
 		btn.hlFill:Show()
 	end
 	if style ~= "BORDER" and btn.hlFlash then btn.hlFlash:Play() end
+end
+
+
+local PROC_GLOW_SCALE  = 1.4
+local PROC_START_SCALE = 150 / 45
+
+function ns.SetProcGlow(owner, target, on)
+	local glow = owner.procGlow
+	if not on then
+		if glow and glow:IsShown() then
+			glow.animationPlaying = false
+			glow.ProcStartAnim:Stop()
+			glow.ProcLoop:Stop()
+			glow:Hide()
+		end
+		return
+	end
+	if not glow then
+		glow = CreateFrame("Frame", nil, target, "ActionButtonSpellAlertTemplate")
+		glow:SetPoint("CENTER", target, "CENTER", 0, 0)
+		owner.procGlow = glow
+	end
+	local w, h = target:GetSize()
+	glow:SetSize(w * PROC_GLOW_SCALE, h * PROC_GLOW_SCALE)
+	glow.ProcStartFlipbook:SetSize(w * PROC_START_SCALE, h * PROC_START_SCALE)
+	if not glow:IsShown() then
+		glow.animationPlaying = true
+		glow:Show()
+		glow.ProcStartAnim:Play()
+	elseif not (glow.ProcStartAnim:IsPlaying() or glow.ProcLoop:IsPlaying()) then
+		glow.ProcLoop:Play()
+	end
 end
 
 

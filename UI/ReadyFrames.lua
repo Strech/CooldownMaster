@@ -131,20 +131,25 @@ local function AcquireReadyIcon(f, index)
 end
 
 
-local function ClearIconHighlight(btn)
+local function HideIconBox(btn)
 	if btn.hlFlash then btn.hlFlash:Stop() end
 	if btn.hl then btn.hl:Hide() end
 	if btn.hlFill then btn.hlFill:Hide() end
 end
 
+local function ClearIconHighlight(btn)
+	HideIconBox(btn)
+	ns.SetProcGlow(btn, btn, false)
+end
+
 
 local function ApplyIconHighlight(btn, cfg, important)
-	ClearIconHighlight(btn)
-	if not important or not btn.hl then return end
-
 	local hl    = cfg.highlight
 	local style = (hl and hl.style) or "BORDER"
-	if style == "NONE" then return end
+	local glow  = (important and btn.hl and style == "PROC") or false
+	HideIconBox(btn)
+	ns.SetProcGlow(btn, btn, glow)
+	if not important or not btn.hl or style == "NONE" or glow then return end
 
 	local c = (hl and hl.color) or { r = 1, g = 0.82, b = 0, a = 0.8 }
 	btn.hl:SetVertexColor(c.r or 1, c.g or 1, c.b or 1)
