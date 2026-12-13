@@ -195,6 +195,7 @@ local function barFrame(frameName, x, y, enabled)
 		fgClassColor   = false,
 		barBgTexture   = "CDM Smooth",
 		barBgColor     = { r = 0.1, g = 0.1, b = 0.1, a = 0.6 },
+		blizzardStyle  = false,
 
 		showIcon       = true,
 		iconPosition   = "LEFT",

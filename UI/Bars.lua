@@ -8,6 +8,11 @@ local BOX_FADE_DUR = 0.3
 local FILL_FLOOR   = 0.02   -- keep an isActive bar visibly non-empty while its true end is secret
 -- Bars draw no icon border, but a Classic Masque skin adopts and shows the bar's border texture, so it is hidden again once unskinned.
 local NO_BORDER    = { iconBorder = false }
+local BLIZZ_BAR      = "UI-HUD-CoolDownManager-Bar"
+local BLIZZ_BAR_BG   = "UI-HUD-CoolDownManager-Bar-BG"
+local BLIZZ_COLOR    = { r = 1, g = 0.5, b = 0.25, a = 1 }
+local BLIZZ_BAR_PART = 19 / 30
+local BLIZZ_GAP      = 2
 
 local function StatusbarTex(name)
 	return (LSM and LSM:Fetch("statusbar", name, true)) or WHITE8X8
@@ -77,6 +82,10 @@ local function AcquireBar(f, index)
 	item.barBg = item.bar:CreateTexture(nil, "BACKGROUND")
 	item.barBg:SetAllPoints(item.bar)
 
+	item.pip = item.bar:CreateTexture(nil, "OVERLAY")
+	item.pip:SetAtlas("UI-HUD-CoolDownManager-Bar-Pip", true)
+	item.pip:Hide()
+
 	-- ns.StyleIcon and ns.ApplyIconBorder look these up by field name, so keep them as tex and border.
 	item.iconFrame = CreateFrame("Frame", nil, item)
 	item.border = item.iconFrame:CreateTexture(nil, "BACKGROUND")
@@ -84,6 +93,13 @@ local function AcquireBar(f, index)
 	item.tex = item.iconFrame:CreateTexture(nil, "ARTWORK")
 	item.tex:SetAllPoints(item.iconFrame)
 	item.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)   -- a Masque skin recrops this, see ns.Masque_Add
+
+	item.iconMask = item.iconFrame:CreateMaskTexture()
+	item.iconMask:SetAtlas("UI-HUD-CoolDownManager-Mask")
+	item.iconMask:SetAllPoints(item.iconFrame)
+	item.iconOverlay = item.iconFrame:CreateTexture(nil, "OVERLAY")
+	item.iconOverlay:SetAtlas("UI-HUD-CoolDownManager-IconOverlay")
+	item.iconOverlay:Hide()
 
 	-- The cooldown value is secret in combat, so the native widget has to own the countdown text.
 	item.cd = CreateFrame("Cooldown", nil, item.bar, "CooldownFrameTemplate")
@@ -133,9 +149,35 @@ local function AcquireBar(f, index)
 end
 
 
+local function LayoutBlizzardArt(item, blizz, bh, barH)
+	local iconArt = blizz and not ns.Masque_IsSkinned(item)
+	if iconArt ~= (item._iconArt or false) then
+		item._iconArt = iconArt
+		if iconArt then item.tex:AddMaskTexture(item.iconMask) else item.tex:RemoveMaskTexture(item.iconMask) end
+		item.iconOverlay:SetShown(iconArt)
+	end
+	if iconArt then
+		local s = bh / 30
+		item.iconOverlay:ClearAllPoints()
+		item.iconOverlay:SetPoint("TOPLEFT", item.iconFrame, "TOPLEFT", -6 * s, 5 * s)
+		item.iconOverlay:SetPoint("BOTTOMRIGHT", item.iconFrame, "BOTTOMRIGHT", 6 * s, -5 * s)
+	end
+
+	item.barBg:ClearAllPoints()
+	if blizz then
+		local s = barH / 19
+		item.barBg:SetPoint("TOPLEFT", item.bar, "TOPLEFT", -2 * s, 2 * s)
+		item.barBg:SetPoint("BOTTOMRIGHT", item.bar, "BOTTOMRIGHT", 4 * s, -7 * s)
+	else
+		item.barBg:SetAllPoints(item.bar)
+	end
+end
+
 local function LayoutBarInternals(item, cfg, bh)
 	local showIcon = cfg.showIcon ~= false
-	local iconW = showIcon and bh or 0
+	local blizz = cfg.blizzardStyle
+	local barH = blizz and math.max(4, math.floor(bh * BLIZZ_BAR_PART + 0.5)) or bh
+	local iconW = showIcon and bh + (blizz and BLIZZ_GAP or 0) or 0
 
 	item.iconFrame:ClearAllPoints()
 	item.bar:ClearAllPoints()
@@ -148,17 +190,20 @@ local function LayoutBarInternals(item, cfg, bh)
 		item.iconFrame:Show()
 		if (cfg.iconPosition or "LEFT") == "RIGHT" then
 			item.iconFrame:SetPoint("RIGHT", item, "RIGHT", 0, 0)
-			item.bar:SetPoint("TOPLEFT", item, "TOPLEFT", 0, 0)
-			item.bar:SetPoint("BOTTOMRIGHT", item, "BOTTOMRIGHT", -iconW, 0)
+			item.bar:SetPoint("LEFT", item, "LEFT", 0, 0)
+			item.bar:SetPoint("RIGHT", item, "RIGHT", -iconW, 0)
 		else
 			item.iconFrame:SetPoint("LEFT", item, "LEFT", 0, 0)
-			item.bar:SetPoint("TOPLEFT", item, "TOPLEFT", iconW, 0)
-			item.bar:SetPoint("BOTTOMRIGHT", item, "BOTTOMRIGHT", 0, 0)
+			item.bar:SetPoint("LEFT", item, "LEFT", iconW, 0)
+			item.bar:SetPoint("RIGHT", item, "RIGHT", 0, 0)
 		end
 	else
 		item.iconFrame:Hide()
-		item.bar:SetAllPoints(item)
+		item.bar:SetPoint("LEFT", item, "LEFT", 0, 0)
+		item.bar:SetPoint("RIGHT", item, "RIGHT", 0, 0)
 	end
+	item.bar:SetHeight(barH)
+	LayoutBlizzardArt(item, blizz, bh, barH)
 
 	item.name:ClearAllPoints()
 	item.name:SetPoint("LEFT", item.bar, "LEFT", 3, 0)
@@ -174,15 +219,20 @@ end
 local BAR_FG_DEFAULT   = { r = 0.2, g = 0.6, b = 1, a = 1 }
 local BAR_BG_DEFAULT   = { r = 0.1, g = 0.1, b = 0.1, a = 0.6 }
 local BAR_FONT_DEFAULT = { r = 1, g = 1, b = 1, a = 1 }
+local WHITE            = { r = 1, g = 1, b = 1, a = 1 }
 
 local function StyleBar(item, cfg, classCol)
-	local fgTexName = cfg.fgTexture or "CDM Smooth"
-	if item._fgTexName ~= fgTexName then
-		item._fgTexName = fgTexName
-		item.bar:SetStatusBarTexture(StatusbarTex(fgTexName))
+	local blizz = cfg.blizzardStyle
+	local fgTex = blizz and BLIZZ_BAR or StatusbarTex(cfg.fgTexture or "CDM Smooth")
+	if item._fgTex ~= fgTex then
+		item._fgTex = fgTex
+		item.bar:SetStatusBarTexture(fgTex)
+		item.pip:ClearAllPoints()
+		item.pip:SetPoint("CENTER", item.bar:GetStatusBarTexture(), "RIGHT", 0, -1)
 	end
+	item.pip:SetShown(blizz)
 
-	local fc = cfg.fgColor or BAR_FG_DEFAULT
+	local fc = blizz and BLIZZ_COLOR or cfg.fgColor or BAR_FG_DEFAULT
 	local r, g2, b, a = fc.r, fc.g, fc.b, fc.a or 1
 	if cfg.fgClassColor and classCol then r, g2, b = classCol.r, classCol.g, classCol.b end
 	if item._fgR ~= r or item._fgG ~= g2 or item._fgB ~= b or item._fgA ~= a then
@@ -190,12 +240,17 @@ local function StyleBar(item, cfg, classCol)
 		item.bar:SetStatusBarColor(r, g2, b, a)
 	end
 
-	local bgTexName = cfg.barBgTexture or "CDM Smooth"
-	if item._bgTexName ~= bgTexName then
-		item._bgTexName = bgTexName
-		item.barBg:SetTexture(StatusbarTex(bgTexName))
+	local bgTex = blizz and BLIZZ_BAR_BG or StatusbarTex(cfg.barBgTexture or "CDM Smooth")
+	if item._bgTex ~= bgTex then
+		item._bgTex = bgTex
+		if blizz then
+			item.barBg:SetAtlas(bgTex)
+		else
+			item.barBg:SetTexture(bgTex)
+			item.barBg:SetTexCoord(0, 1, 0, 1)
+		end
 	end
-	local bc = cfg.barBgColor or BAR_BG_DEFAULT
+	local bc = blizz and WHITE or cfg.barBgColor or BAR_BG_DEFAULT
 	local br, bg, bb, ba = bc.r, bc.g, bc.b, bc.a or 1
 	if item._bgR ~= br or item._bgG ~= bg or item._bgB ~= bb or item._bgA ~= ba then
 		item._bgR, item._bgG, item._bgB, item._bgA = br, bg, bb, ba
@@ -740,7 +795,7 @@ function ns.Bars_ApplyConfig(index)
 		for i = 1, #f.barPool do
 			local item = f.barPool[i]
 			if item then
-				item._fgTexName, item._bgTexName, item._fontPath = nil, nil, nil
+				item._fgTex, item._bgTex, item._fontPath = nil, nil, nil
 				item._fgR, item._bgR, item._ncR, item._nameStr = nil, nil, nil, nil
 				item._hlStyle = nil
 			end
