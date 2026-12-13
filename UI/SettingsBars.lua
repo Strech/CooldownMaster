@@ -127,23 +127,33 @@ local function buildBar(self, content)
 	card:Add(slider(self, content, L["Bar Height"], 4, 60, 1, get, set))
 	get, set = key("spacing", 0)
 	card:Add(slider(self, content, L["Spacing"], 0, 40, 1, get, set, L["Gap, in pixels, between stacked bars."]))
+	get, set = key("blizzardStyle", false, sync)
+	card:Add(self:CreateCheckbox(content, L["Blizzard Style"], get, set,
+		L["Draw bars with the art of the game's Cooldown Manager. Replaces the textures and colors below, except Use Class Color."]))
+	local function custom() return not frame().blizzardStyle end
 
 	card = push(self:CreateGroup(content, L["Foreground"]))
 	get, set = key("fgTexture")
-	card:Add(Settings.TextureDropdown(self, content, L["Texture"], get, set))
+	local fgTex = Settings.TextureDropdown(self, content, L["Texture"], get, set)
+	card:Add(fgTex)
+	deps[#deps + 1] = { fgTex, custom }
 	get, set = key("fgClassColor", false, sync)
 	card:Add(self:CreateCheckbox(content, L["Use Class Color"], get, set,
 		L["Fill the bar with your class color instead of the color below."]))
 	get, set = color("fgColor")
 	local fg = self:CreateColorPicker(content, L["Color"], get, set, nil, true)
 	card:Add(fg, { dependent = true })
-	deps[#deps + 1] = { fg, function() return not frame().fgClassColor end }
+	deps[#deps + 1] = { fg, function() return custom() and not frame().fgClassColor end }
 
 	card = push(self:CreateGroup(content, L["Bar Background"]))
 	get, set = key("barBgTexture")
-	card:Add(Settings.TextureDropdown(self, content, L["Texture"], get, set))
+	local bgTex = Settings.TextureDropdown(self, content, L["Texture"], get, set)
+	card:Add(bgTex)
+	deps[#deps + 1] = { bgTex, custom }
 	get, set = color("barBgColor")
-	card:Add(self:CreateColorPicker(content, L["Color"], get, set, nil, true))
+	local bg = self:CreateColorPicker(content, L["Color"], get, set, nil, true)
+	card:Add(bg)
+	deps[#deps + 1] = { bg, custom }
 
 	card = push(self:CreateGroup(content, L["Icon"]))
 	get, set = key("showIcon", true, sync)
