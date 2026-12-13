@@ -198,6 +198,7 @@ local function barFrame(frameName, x, y, enabled)
 
 		showIcon       = true,
 		iconPosition   = "LEFT",
+		iconGap        = 0,
 		showName       = true,
 		showTime       = true,
 
