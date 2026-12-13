@@ -102,13 +102,6 @@ local function AcquireBar(f, index)
 	item.tex:SetAllPoints(item.iconFrame)
 	item.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)   -- a Masque skin recrops this, see ns.Masque_Add
 
-	item.iconMask = item.iconFrame:CreateMaskTexture()
-	item.iconMask:SetAtlas("UI-HUD-CoolDownManager-Mask")
-	item.iconMask:SetAllPoints(item.iconFrame)
-	item.iconOverlay = item.iconFrame:CreateTexture(nil, "OVERLAY")
-	item.iconOverlay:SetAtlas("UI-HUD-CoolDownManager-IconOverlay")
-	item.iconOverlay:Hide()
-
 	-- The cooldown value is secret in combat, so the native widget has to own the countdown text.
 	item.cd = CreateFrame("Cooldown", nil, item.bar, "CooldownFrameTemplate")
 	item.cd:SetDrawEdge(false)
@@ -158,18 +151,7 @@ end
 
 
 local function LayoutBlizzardArt(item, blizz, bh, barH)
-	local iconArt = blizz and not ns.Masque_IsSkinned(item)
-	if iconArt ~= (item._iconArt or false) then
-		item._iconArt = iconArt
-		if iconArt then item.tex:AddMaskTexture(item.iconMask) else item.tex:RemoveMaskTexture(item.iconMask) end
-		item.iconOverlay:SetShown(iconArt)
-	end
-	if iconArt then
-		local s = bh / 30
-		item.iconOverlay:ClearAllPoints()
-		item.iconOverlay:SetPoint("TOPLEFT", item.iconFrame, "TOPLEFT", -6 * s, 5 * s)
-		item.iconOverlay:SetPoint("BOTTOMRIGHT", item.iconFrame, "BOTTOMRIGHT", 6 * s, -5 * s)
-	end
+	ns.SetBlizzardIconArt(item, item.iconFrame, blizz, bh)
 
 	item.barBg:ClearAllPoints()
 	if blizz then

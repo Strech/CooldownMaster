@@ -137,6 +137,18 @@ local function HideIconBox(btn)
 	if btn.hlFill then btn.hlFill:Hide() end
 end
 
+local NO_BORDER = { iconBorder = false }
+
+local function PlayPop(btn, cfg)
+	local anim = cfg.popAnimation or "POP"
+	if btn.pulse then btn.pulse:Stop() end
+	if anim == "POP" and btn.pulse then
+		btn.pulse:Play()
+	elseif anim == "PROC" then
+		ns.PlayProcBurst(btn, btn)
+	end
+end
+
 local function ClearIconHighlight(btn)
 	HideIconBox(btn)
 	ns.SetProcGlow(btn, btn, false)
@@ -263,7 +275,8 @@ local function RelayoutReadyFrame(f)
 	local grow     = cfg.growDirection or "DOWN"
 
 	-- Border inset is added to the margin so icons aren't clipped by the border.
-	local borderOn  = cfg.borderEnabled == true or cfg.borderEnabled == nil
+	local blizz     = cfg.blizzardStyle
+	local borderOn  = not blizz and (cfg.borderEnabled == true or cfg.borderEnabled == nil)
 	local borderIns = borderOn and ((cfg.borderSize or 0) + (cfg.borderPadding or 0)) or 0
 	local margin    = borderIns + xPad
 
@@ -288,7 +301,8 @@ local function RelayoutReadyFrame(f)
 			btn._msqSize = iconSize
 			ns.Masque_ReSkin(btn)
 		end
-		if ns.ApplyIconBorder then ns.ApplyIconBorder(btn, cfg) end
+		if ns.ApplyIconBorder then ns.ApplyIconBorder(btn, blizz and NO_BORDER or cfg) end
+		ns.SetBlizzardIconArt(btn, btn, blizz, iconSize)
 		btn:ClearAllPoints()
 		local off = step * (k - 1)
 		if grow == "UP" then
@@ -700,10 +714,7 @@ function ns.ReadyFrames_OnReadyTransition(spellID, entry)
 				rsnap.endTime = nil
 				UpdateReadyIconTag(target, b, cfg)
 
-				if b.pulse then
-					b.pulse:Stop()
-					b.pulse:Play()
-				end
+				PlayPop(b, cfg)
 				ApplyIconHighlight(b, cfg, important)
 				PlayPopSound(important and cfg.highlightSound or cfg.normalSound)
 				return
@@ -751,8 +762,9 @@ function ns.ReadyFrames_OnReadyTransition(spellID, entry)
 	btn._itemID    = entry.itemID
 	btn._pinned    = pinned
 	btn._readyTime = important and (cfg.highlightDuration or 10) or (cfg.normalDuration or 5)
-	btn._fadeIn = ICON_FADE_IN
-	SetIconAlpha(btn, 0)
+	local fade = (cfg.popAnimation or "POP") ~= "NONE"
+	btn._fadeIn = fade and ICON_FADE_IN or nil
+	SetIconAlpha(btn, fade and 0 or (cfg.iconAlpha or 1))
 	ns.StyleIcon(btn, spellID, entry.itemID, addon.db.profile.global)
 
 	-- The Engine prunes the entry once it goes ready, so snapshot the tag fields, never hold the entry.
@@ -767,14 +779,10 @@ function ns.ReadyFrames_OnReadyTransition(spellID, entry)
 
 	btn:Show()
 
-	if btn.pulse then
-		btn.pulse:Stop()
-		btn.pulse:Play()
-	end
-
 	ApplyIconHighlight(btn, cfg, important)
 
 	RelayoutReadyFrame(target)
+	PlayPop(btn, cfg)
 
 	PlayPopSound(important and cfg.highlightSound or cfg.normalSound)
 end
@@ -826,7 +834,8 @@ function ns.ReadyFrames_ApplyConfig(index)
 		end
 		if ns.GetFrameScale then f:SetScale(ns.GetFrameScale()) end
 
-		local borderOn = cfg.borderEnabled ~= false
+		local blizz    = cfg.blizzardStyle
+		local borderOn = not blizz and cfg.borderEnabled ~= false
 		-- Repair color cfg corrupted by an older bug (scalars instead of tables).
 		if type(cfg.bgColor) ~= "table" then
 			cfg.bgColor = { r = 0.1, g = 0.1, b = 0.1, a = 0.85 }
@@ -850,7 +859,7 @@ function ns.ReadyFrames_ApplyConfig(index)
 		-- Box Alpha goes on the art and text, never the frame, because the icons are the frame's children.
 		local boxAlpha = cfg.alpha or 1
 		local bg = cfg.bgColor or { r = 0.1, g = 0.1, b = 0.1, a = 0.85 }
-		pcall(f.SetBackdropColor, f, bg.r, bg.g, bg.b, (bg.a or 1) * boxAlpha)
+		pcall(f.SetBackdropColor, f, bg.r, bg.g, bg.b, blizz and 0 or (bg.a or 1) * boxAlpha)
 		if borderOn then
 			local bc = cfg.borderColor
 			if bc then pcall(f.SetBackdropBorderColor, f, bc.r, bc.g, bc.b, (bc.a or 1) * boxAlpha) end

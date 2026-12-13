@@ -21,6 +21,12 @@ local Q = Settings.Binder(box)
 local key, sub, color = B.key, B.sub, B.color
 local dims, slider, textField = Settings.Dims, Settings.Slider, Settings.TextField
 
+local POP_ANIMATIONS = {
+	{ value = "POP",  label = L["Pop"] },
+	{ value = "PROC", label = L["Proc Burst"] },
+	{ value = "NONE", label = L["None"] },
+}
+
 local soundCache = {}
 
 -- Built again only when LibSharedMedia's sound list grows, as the other media lists are
@@ -64,6 +70,9 @@ local function buildGeneral(self, content)
 		L["How many icons this box holds at once. When it is full, the icon closest to fading makes room for the new one. A Pinned icon is never the one pushed out, so a box full of Pinned icons drops new pops."]))
 	get, set = Q.key("normalSound", "None")
 	card:Add(self:CreateDropdown(content, L["Ready Sound"], sounds, get, set, nil, nil, preview))
+	get, set = Q.key("popAnimation", "POP")
+	card:Add(self:CreateDropdown(content, L["Ready Animation"], POP_ANIMATIONS, get, set,
+		L["How an icon appears when its cooldown is ready."]))
 	content._sync = function() end
 end
 
@@ -86,16 +95,26 @@ local function buildAppearance(self, content)
 	get, set = key("alpha", 1)
 	card:Add(slider(self, content, L["Box Alpha"], 0, 1, 0.05, get, set,
 		L["Fades the box's background, border and text. Transparency under Icons fades the icons."]))
+	get, set = key("blizzardStyle", false, sync)
+	card:Add(self:CreateCheckbox(content, L["Blizzard Style"], get, set,
+		L["Draw icons with the art of the game's Cooldown Manager, with no background, border or icon border."]))
+	local function custom() return not box().blizzardStyle end
 
 	card = push(self:CreateGroup(content, L["Background"]))
 	get, set = key("bgTexture")
-	card:Add(Settings.TextureDropdown(self, content, L["Texture"], get, set))
+	local bgTex = Settings.TextureDropdown(self, content, L["Texture"], get, set)
+	card:Add(bgTex)
 	get, set = color("bgColor")
-	card:Add(self:CreateColorPicker(content, L["Background Color"], get, set, nil, true))
+	local bgCol = self:CreateColorPicker(content, L["Background Color"], get, set, nil, true)
+	card:Add(bgCol)
+	deps[#deps + 1] = { bgTex, custom }
+	deps[#deps + 1] = { bgCol, custom }
 
 	card = push(self:CreateGroup(content, L["Border"]))
 	get, set = key("borderEnabled", true, sync)
-	card:Add(self:CreateCheckbox(content, L["Show Border"], get, set))
+	local border = self:CreateCheckbox(content, L["Show Border"], get, set)
+	card:Add(border)
+	deps[#deps + 1] = { border, custom }
 	get, set = key("borderTexture")
 	local tex = Settings.EdgeDropdown(self, content, L["Border Texture"], get, set)
 	get, set = color("borderColor")
@@ -106,7 +125,7 @@ local function buildAppearance(self, content)
 	local size = slider(self, content, L["Border Size"], 1, 40, 1, get, set)
 	for _, c in ipairs({ tex, col, padding, size }) do
 		card:Add(c, { dependent = true })
-		deps[#deps + 1] = { c, function() return box().borderEnabled ~= false end }
+		deps[#deps + 1] = { c, function() return custom() and box().borderEnabled ~= false end }
 	end
 
 	content._sync = function()
@@ -136,15 +155,17 @@ local function buildIcons(self, content)
 
 	card = push(self:CreateGroup(content, L["Icon Border"]))
 	get, set = key("iconBorder", false, sync)
-	card:Add(self:CreateCheckbox(content, L["Show Icon Border"], get, set,
-		L["Draw a clean solid border around each ready icon in this box. Set per box. On by default."]))
+	local iconBorder = self:CreateCheckbox(content, L["Show Icon Border"], get, set,
+		L["Draw a clean solid border around each ready icon in this box. Set per box. On by default."])
+	card:Add(iconBorder)
+	deps[#deps + 1] = { iconBorder, function() return not box().blizzardStyle end }
 	get, set = key("iconBorderSize", 1)
 	local bSize = slider(self, content, L["Border Size"], 1, 6, 1, get, set)
 	get, set = color("iconBorderColor", { r = 0, g = 0, b = 0, a = 1 })
 	local bColor = self:CreateColorPicker(content, L["Border Color"], get, set, nil, true)
 	for _, c in ipairs({ bSize, bColor }) do
 		card:Add(c, { dependent = true })
-		deps[#deps + 1] = { c, function() return box().iconBorder end }
+		deps[#deps + 1] = { c, function() return not box().blizzardStyle and box().iconBorder end }
 	end
 
 	card = push(self:CreateGroup(content, L["Icon Label"]))

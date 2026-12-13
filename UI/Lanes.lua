@@ -1152,6 +1152,18 @@ end
 local PROC_GLOW_SCALE  = 1.4
 local PROC_START_SCALE = 150 / 45
 
+local function NewProcFrame(target)
+	local f = CreateFrame("Frame", nil, target, "ActionButtonSpellAlertTemplate")
+	f:SetPoint("CENTER", target, "CENTER", 0, 0)
+	return f
+end
+
+local function SizeProcFrame(f, target)
+	local w, h = target:GetSize()
+	f:SetSize(w * PROC_GLOW_SCALE, h * PROC_GLOW_SCALE)
+	f.ProcStartFlipbook:SetSize(w * PROC_START_SCALE, h * PROC_START_SCALE)
+end
+
 function ns.SetProcGlow(owner, target, on)
 	local glow = owner.procGlow
 	if not on then
@@ -1164,19 +1176,52 @@ function ns.SetProcGlow(owner, target, on)
 		return
 	end
 	if not glow then
-		glow = CreateFrame("Frame", nil, target, "ActionButtonSpellAlertTemplate")
-		glow:SetPoint("CENTER", target, "CENTER", 0, 0)
+		glow = NewProcFrame(target)
 		owner.procGlow = glow
 	end
-	local w, h = target:GetSize()
-	glow:SetSize(w * PROC_GLOW_SCALE, h * PROC_GLOW_SCALE)
-	glow.ProcStartFlipbook:SetSize(w * PROC_START_SCALE, h * PROC_START_SCALE)
+	SizeProcFrame(glow, target)
 	if not glow:IsShown() then
 		glow.animationPlaying = true
 		glow:Show()
 		glow.ProcStartAnim:Play()
 	elseif not (glow.ProcStartAnim:IsPlaying() or glow.ProcLoop:IsPlaying()) then
 		glow.ProcLoop:Play()
+	end
+end
+
+
+function ns.PlayProcBurst(owner, target)
+	local burst = owner.procBurst
+	if not burst then
+		burst = NewProcFrame(target)
+		burst.ProcStartAnim:SetScript("OnFinished", function() burst:Hide() end)
+		owner.procBurst = burst
+	end
+	SizeProcFrame(burst, target)
+	burst.ProcStartAnim:Stop()
+	burst:Show()
+	burst.ProcStartAnim:Play()
+end
+
+function ns.SetBlizzardIconArt(owner, target, on, size)
+	on = (on and not ns.Masque_IsSkinned(owner)) or false
+	if on and not owner.iconMask then
+		owner.iconMask = target:CreateMaskTexture()
+		owner.iconMask:SetAtlas("UI-HUD-CoolDownManager-Mask")
+		owner.iconMask:SetAllPoints(target)
+		owner.iconOverlay = target:CreateTexture(nil, "OVERLAY")
+		owner.iconOverlay:SetAtlas("UI-HUD-CoolDownManager-IconOverlay")
+	end
+	if on ~= (owner._iconArt or false) then
+		owner._iconArt = on
+		if on then owner.tex:AddMaskTexture(owner.iconMask) else owner.tex:RemoveMaskTexture(owner.iconMask) end
+		owner.iconOverlay:SetShown(on)
+	end
+	if on then
+		local s = size / 30
+		owner.iconOverlay:ClearAllPoints()
+		owner.iconOverlay:SetPoint("TOPLEFT", target, "TOPLEFT", -6 * s, 5 * s)
+		owner.iconOverlay:SetPoint("BOTTOMRIGHT", target, "BOTTOMRIGHT", 6 * s, -5 * s)
 	end
 end
 

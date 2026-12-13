@@ -120,6 +120,8 @@ local function readyFrame(frameName, x, y, enabled)
 		growDirection  = "DOWN",
 		normalDuration = 5,
 		normalSound    = "CDM: Ready Click",
+		popAnimation   = "POP",
+		blizzardStyle  = false,
 		pTime          = 0,    -- post-combat linger seconds. 0 = off.
 		maxIcons       = 10,
 

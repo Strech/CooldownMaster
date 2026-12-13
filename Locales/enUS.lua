@@ -262,6 +262,11 @@ L["Clears this box this many seconds after combat ends or after the latest pop, 
 L["Max Ready Icons"] = true
 L["How many icons this box holds at once. When it is full, the icon closest to fading makes room for the new one. A Pinned icon is never the one pushed out, so a box full of Pinned icons drops new pops."] = true
 L["Ready Sound"] = true
+L["Ready Animation"] = true
+L["How an icon appears when its cooldown is ready."] = true
+L["Pop"] = true
+L["Proc Burst"] = true
+L["Draw icons with the art of the game's Cooldown Manager, with no background, border or icon border."] = true
 L["Screen point the box is pinned to, then nudged by the X and Y offsets above. Also the point the ready icons grow out from."] = true
 L["Box Alpha"] = true
 L["Fades the box's background, border and text. Transparency under Icons fades the icons."] = true
