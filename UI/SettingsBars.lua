@@ -55,6 +55,9 @@ local function buildGeneral(self, content)
 	get, set = key("sortDir", "DESCENDING")
 	card:Add(self:CreateDropdown(content, L["Sort Order"], SORT, get, set,
 		L["Longest first puts the cooldown with the most time left at the start of the grow direction."]))
+	get, set = key("prioritizeImportant", false)
+	card:Add(self:CreateCheckbox(content, L["Prioritize Important"], get, set,
+		L["Put spells flagged Important (under Filters) at the start of the grow direction, whatever their time left."]))
 	get, set = key("maxBars", 10)
 	card:Add(slider(self, content, L["Max Bars"], 1, 20, 1, get, set, L["Cap on how many bars this frame shows at once."]))
 	get, set = key("showLongCooldowns", false)

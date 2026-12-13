@@ -182,6 +182,7 @@ local function barFrame(frameName, x, y, enabled)
 		alpha          = 1.0,
 		growDirection  = "UP",
 		sortDir        = "DESCENDING",
+		prioritizeImportant = false,
 		padding        = 2,
 		spacing        = 2,
 		maxBars        = 10,

@@ -30,6 +30,14 @@ local function ByRemainingAsc(a, b)
 	return (a.spellID or 0) < (b.spellID or 0)
 end
 
+local importantScratch = {}
+local sortBy
+local function ByImportance(a, b)
+	local ai, bi = importantScratch[a] or false, importantScratch[b] or false
+	if ai ~= bi then return ai end
+	return sortBy(a, b)
+end
+
 local SHARED_CD_TOL = ns.CONST.SHARED_CD_TOL
 -- The dedupe keeps the first of a merged group, so the last-used tiebreak is what decides which shared-cooldown item gets shown.
 local function ByStartTime(a, b)
@@ -640,7 +648,18 @@ local function RefreshBarBody(index)
 		for r = #visible, w + 1, -1 do visible[r] = nil end
 	end
 
-	table.sort(visible, cfg.sortDir == "ASCENDING" and ByRemainingAsc or ByRemainingDesc)
+	local byRemaining = cfg.sortDir == "ASCENDING" and ByRemainingAsc or ByRemainingDesc
+	if cfg.prioritizeImportant and overrides then
+		wipe(importantScratch)
+		for i = 1, #visible do
+			local ov = overrides[visible[i].spellID]
+			if ov and ov.important then importantScratch[visible[i]] = true end
+		end
+		sortBy = byRemaining
+		table.sort(visible, ByImportance)
+	else
+		table.sort(visible, byRemaining)
+	end
 
 	local count = #visible
 	local maxBars = cfg.maxBars or 10
