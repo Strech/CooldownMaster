@@ -57,6 +57,7 @@ L["Center (vertical)"] = true
 L["Center (horizontal)"] = true
 L["Border"] = true
 L["Flash"] = true
+L["Proc Glow"] = true
 L["Above icon"] = true
 L["On icon"] = true
 L["Below icon"] = true
